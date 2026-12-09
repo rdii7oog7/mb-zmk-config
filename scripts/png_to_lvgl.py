@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Convert a PNG into a 1-bit LVGL (v8) image C file for the nice!view.
 
-Usage: python3 scripts/png_to_lvgl.py <input.png> <output.c> <symbol> [height] [threshold]
+Usage: python3 scripts/png_to_lvgl.py <input.png> <output.c> <symbol> [height] [threshold] [rotate]
 
 The image is cropped to its dark content, scaled to `height` pixels tall
 (default 68, the nice!view height) and thresholded: pixels darker than
 `threshold` (default 128) become foreground (black, or white when
-CONFIG_NICE_VIEW_WIDGET_INVERTED is set).
+CONFIG_NICE_VIEW_WIDGET_INVERTED is set). `rotate` is degrees clockwise
+(default 90): the right-half screen is mounted sideways relative to the
+image buffer, so a 90 degree turn makes the logo appear upright.
 """
 import sys
 
@@ -17,10 +19,12 @@ def main():
     src, out, sym = sys.argv[1:4]
     height = int(sys.argv[4]) if len(sys.argv) > 4 else 68
     threshold = int(sys.argv[5]) if len(sys.argv) > 5 else 128
+    rotate = int(sys.argv[6]) if len(sys.argv) > 6 else 90
 
     im = Image.open(src).convert("RGBA")
     bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
     gray = Image.alpha_composite(bg, im).convert("L")
+    gray = gray.rotate(-rotate, expand=True, fillcolor=255)  # PIL rotates anticlockwise
 
     # Crop to the dark content so the logo fills the available height.
     mask = gray.point(lambda p: 255 if p < threshold else 0)
